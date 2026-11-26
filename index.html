@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>서원대 성적 계산기</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>
+    <script nomodule src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.js"></script>
+</head>
+<body>
+    <div class="background-bubbles">
+        <div class="bubble bubble-1"></div>
+        <div class="bubble bubble-2"></div>
+        <div class="bubble bubble-3"></div>
+    </div>
+
+    <div class="glass-container login-container active" id="loginView">
+        <div class="login-header">
+            <h2>서원대 성적 계산기</h2>
+            <p style="margin-bottom: 5px;">포털 아이디와 비밀번호로 로그인하면<br>전체 학기 성적과 잔여 졸업 학점을 계산합니다.</p>
+            <div style="font-size: 0.85rem; color: #a78bfa; font-weight: 600; margin-top: 8px;">
+                누적 조회 횟수 <span id="userCountDisplay">0</span>회
+            </div>
+        </div>
+
+        <form id="loginForm">
+            <div class="input-group">
+                <ion-icon name="person-outline"></ion-icon>
+                <input type="text" id="userId" placeholder="학번 (아이디)" autocomplete="username" required>
+            </div>
+            <div class="input-group">
+                <ion-icon name="lock-closed-outline"></ion-icon>
+                <input type="password" id="userPw" placeholder="비밀번호" autocomplete="current-password" required>
+            </div>
+            <div class="security-notice">
+                <ion-icon name="shield-checkmark-outline"></ion-icon>
+                <p><strong>로그인 정보 안내</strong><br>입력한 학번과 비밀번호는 성적 조회 요청 처리 시에만 1회성으로 사용되며, 서버나 데이터베이스에 저장되지 않습니다.</p>
+            </div>
+
+            <button type="submit" class="btn-primary" id="loginBtn">
+                <span class="btn-text">성적 불러오기</span>
+                <ion-icon name="arrow-forward-outline"></ion-icon>
+            </button>
+        </form>
+    </div>
+
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loader">
+            <svg viewBox="25 25 50 50">
+                <circle r="20" cy="50" cx="50"></circle>
+            </svg>
+        </div>
+        <h3 id="loadingText">포털에서 성적을 불러오는 중입니다...</h3>
+        <p>학기 수에 따라 10~20초 정도 걸릴 수 있습니다.</p>
+    </div>
+
+    <div class="dashboard-container" id="dashboardView">
+        <header class="dash-header glass-panel">
+            <div class="dash-title">
+                <h2>Seowon Univ. Grade Analyzer</h2>
+                <div class="session-timer" id="sessionTimerDisplay" style="color: #ef4444; font-weight: bold; font-size: 0.9rem; margin-top: 5px;">
+                    보안을 위해 <span id="timerCountdown">03:00</span> 뒤 자동 로그아웃됩니다.
+                </div>
+            </div>
+
+            <div class="req-credits-wrapper">
+                <div class="req-credits">
+                    <div class="req-group">
+                        <label for="reqMajor">전공 졸업요건</label>
+                        <input type="number" id="reqMajor" value="66" min="1" onchange="calculateGrades()">
+                    </div>
+                    <div class="req-group">
+                        <label for="reqGE">교양 졸업요건</label>
+                        <input type="number" id="reqGE" value="30" min="1" onchange="calculateGrades()">
+                    </div>
+                    <div class="req-group">
+                        <label for="reqTotal">총 졸업요건</label>
+                        <input type="number" id="reqTotal" value="130" min="1" onchange="calculateGrades()">
+                    </div>
+                    <button class="btn-outline" type="button" onclick="logout()">로그아웃</button>
+                </div>
+            </div>
+        </header>
+
+        <div class="remaining-credits-banner glass-panel">
+            <h3>졸업까지 남은 학점</h3>
+            <div class="remaining-stats">
+                <div class="stat-item">
+                    <span class="stat-label">전공</span>
+                    <span class="stat-value" id="remMajor">0</span>
+                    <span class="stat-unit">학점 필요</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">교양</span>
+                    <span class="stat-value" id="remGE">0</span>
+                    <span class="stat-unit">학점 필요</span>
+                </div>
+                <div class="stat-item highlight">
+                    <span class="stat-label">총합</span>
+                    <span class="stat-value" id="remTotal">0</span>
+                    <span class="stat-unit">학점 필요</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="summary-cards">
+            <div class="card glass-panel">
+                <div class="card-icon"><ion-icon name="school-outline"></ion-icon></div>
+                <div class="card-content">
+                    <h3>총 취득학점</h3>
+                    <h1 id="sumTotalCredits">0 <span class="unit">학점</span></h1>
+                    <div class="progress-bar"><div class="progress" id="progTotal"></div></div>
+                </div>
+            </div>
+            <div class="card glass-panel">
+                <div class="card-icon"><ion-icon name="book-outline"></ion-icon></div>
+                <div class="card-content">
+                    <h3>전공 취득학점</h3>
+                    <h1 id="sumMajorCredits">0 <span class="unit">학점</span></h1>
+                    <div class="progress-bar"><div class="progress" id="progMajor"></div></div>
+                </div>
+            </div>
+            <div class="card glass-panel">
+                <div class="card-icon"><ion-icon name="library-outline"></ion-icon></div>
+                <div class="card-content">
+                    <h3>교양 취득학점</h3>
+                    <h1 id="sumGECredits">0 <span class="unit">학점</span></h1>
+                    <div class="progress-bar"><div class="progress" id="progGE"></div></div>
+                </div>
+            </div>
+            <div class="card glass-panel highlight-card">
+                <div class="card-icon"><ion-icon name="star-outline"></ion-icon></div>
+                <div class="card-content">
+                    <h3>전체 평점 (F 제외)</h3>
+                    <h1 id="sumGPA">0.00</h1>
+                    <p class="sub-text">전공 평점: <span id="sumMajorGPA">0.00</span></p>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-container glass-panel">
+            <div class="table-header">
+                <h3>성적 상세 내역</h3>
+                <div class="filter-tabs">
+                    <button class="tab active" type="button" data-filter="all">전체</button>
+                    <button class="tab" type="button" data-filter="major">전공만 보기</button>
+                    <button class="tab" type="button" data-filter="ge">교양만 보기</button>
+                </div>
+            </div>
+
+            <div class="table-wrapper">
+                <table id="gradesTable">
+                    <thead>
+                        <tr>
+                            <th>년도</th>
+                            <th>학기</th>
+                            <th>이수구분</th>
+                            <th>교과목명</th>
+                            <th>학점</th>
+                            <th>성적</th>
+                            <th>평점</th>
+                            <th>선택</th>
+                        </tr>
+                    </thead>
+                    <tbody id="gradesBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
